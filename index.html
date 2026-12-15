@@ -47,14 +47,26 @@ const P=()=>DB.p[DB.cur];
 let tab='home',S={fw:'',ft:'',a:'',b:'',star:'',st:''},C={i:0,f:false,m:'en',sh:false,deck:null},L={m:'table',hz:false,he:false},Q=null,QS={ty:'mix',n:'20'},msg='',tcode='';
 try{tcode=localStorage.getItem('vocab2000_t')||''}catch(e){}
 const MK=['未標','不會','不熟','精熟'];
-const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
-const pack=p=>({v:1,id:p.id,name:p.name,ts:Date.now(),m:D.map(d=>p.marks[d.no]||0).join(''),r:p.rounds,q:p.quiz,s:p.st});
-const unpack=o=>{const marks={};D.forEach((d,i)=>{const v=+o.m[i];if(v)marks[d.no]=v});return{id:o.id,name:o.name,marks,rounds:o.r||{},quiz:o.q||[],st:o.s||{}}};
+const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const b36=(n,w)=>n.toString(36).padStart(w,'0');
+const IDX={};D.forEach((d,i)=>IDX[d.no]=i);
+const enc=p=>{let m='';for(let i=0;i<D.length;i+=3){const g=[0,1,2].map(j=>D[i+j]?(p.marks[D[i+j].no]||0):0);m+=B64[g[0]*16+g[1]*4+g[2]]}
+ const r=WK.map(w=>{const x=p.rounds[w]||[0,0,0];return x[0]+x[1]*2+x[2]*4}).join('');
+ const s=Object.entries(p.st).filter(([k])=>IDX[k]!=null).map(([k,v])=>b36(IDX[k]*10000+Math.min(v[0],99)*100+Math.min(v[1],99),5)).join('');
+ const q=p.quiz.slice(-40).map(x=>b36(Math.floor(x.t/1000),6)+b36(x.s,2)+b36(x.n,2)).join('');
+ return['2',encodeURIComponent(p.id).replace(/\./g,'%2E'),m,r,s,q].join('.')};
+const dec=s=>{const a=s.trim().split('.');if(a[0]!='2'||a.length<6)throw 0;
+ const id=decodeURIComponent(a[1]),marks={};
+ for(let i=0;i<D.length;i++){const c=B64.indexOf(a[2][(i/3)|0]),v=(c>>(2*(2-i%3)))&3;if(v)marks[D[i].no]=v}
+ const rounds={};WK.forEach((w,i)=>{const v=+a[3][i]||0;if(v)rounds[w]=[v&1,(v>>1)&1,(v>>2)&1]});
+ const st={};for(let i=0;i+5<=a[4].length;i+=5){const n=parseInt(a[4].substr(i,5),36);st[D[Math.floor(n/10000)].no]=[Math.floor(n%10000/100),n%100]}
+ const quiz=[];for(let i=0;i+10<=a[5].length;i+=10)quiz.push({t:parseInt(a[5].substr(i,6),36)*1000,s:parseInt(a[5].substr(i+6,2),36),n:parseInt(a[5].substr(i+8,2),36),d:'（匯入）'});
+ return{id,name:id.split('_').slice(1).join('_'),marks,rounds,quiz,st}};
 const F=()=>{const p=P();return D.filter(d=>{const m=p.marks[d.no]||0,s=p.st[d.no];return(!S.fw||d.wk==S.fw)&&(!S.ft||d.tn==S.ft)&&(!S.a||+d.no>=+S.a)&&(!S.b||+d.no<=+S.b)&&(!S.star||d.star)&&(S.st===''||(S.st=='x'?m!=3:S.st=='w'?(s&&s[1]>0):m==+S.st))})};
 const speak=w=>{try{const u=new SpeechSynthesisUtterance(w.split(/[ (\/]/)[0]);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
 const mkb=(d,cls='')=>{const m=P().marks[d.no]||0;return[1,2,3].map(k=>`<button class="m${k}${m==k?' on':''}" data-a="mark" data-no="${d.no}" data-k="${k}">${MK[k]}</button>`).join(' ')};
 const posKey=d=>d.pos.split(/[\/ ]/)[0];
+const wr=d=>{const s=P().st[d.no];return s?`<span class="tag"${s[1]?' style="color:var(--r);border-color:var(--r)"':''}>答錯 ${s[1]} 次</span>`:''};
 
 function fbar(){
  const tops=[],seen=new Set();D.filter(d=>!S.fw||d.wk==S.fw).forEach(d=>{if(!seen.has(d.tn)){seen.add(d.tn);tops.push(d)}});
@@ -89,7 +101,7 @@ function cards(){
  const d=dk[C.i];
  const front=C.m=='en'?`<div class="big">${esc(d.w)}</div><div class="mu">點卡片翻面</div>`:`<div class="zh">${esc(d.zh)}</div><div class="mu">[${esc(d.pos)}]｜點卡片翻面</div>`;
  const back=C.m=='en'?`<div class="mu">[${esc(d.pos)}]</div><div class="zh">${esc(d.zh)}</div><div class="mu">${esc(d.note)}</div>`:`<div class="big">${esc(d.w)}</div><div class="mu">${esc(d.note)}</div>`;
- return h+`<div class="card flash" data-a="flip"><div class="mu">${d.wk}｜${d.tn}. ${esc(d.ten)}｜No.${d.no} ${d.star?'<span class="star">★</span>':''}</div>${C.f?back:front}</div>
+ return h+`<div class="card flash" data-a="flip"><div class="mu">${d.wk}｜${d.tn}. ${esc(d.ten)}｜No.${d.no} ${d.star?'<span class="star">★</span>':''} ${wr(d)}</div>${C.f?back:front}</div>
  <div class="row" style="justify-content:center"><button data-a="prev">← 上一張</button><button data-a="say" data-w="${esc(d.w)}">🔊 發音</button><span class="mu">${C.i+1} / ${dk.length}</span><button data-a="next">下一張 →</button></div>
  <div class="row mk" style="justify-content:center;margin-top:10px">${mkb(d)}</div><p class="mu" style="text-align:center">標記後會自動跳下一張。鍵盤：空白鍵翻面、左右鍵切換。</p>`}
 
@@ -97,8 +109,8 @@ function list(){
  const p=P(),ds=F();let h=fbar();
  h+=`<div class="card"><div class="row"><button data-a="lm" data-v="list" class="${L.m=='list'?'p':''}">條列式</button><button data-a="lm" data-v="table" class="${L.m=='table'?'p':''}">表格式</button><label><input type="checkbox" data-l="hz"${L.hz?' checked':''}> 遮住中文</label><label><input type="checkbox" data-l="he"${L.he?' checked':''}> 遮住英文</label></div><div class="mu">遮住的字可點一下顯示，適合自我測驗。</div></div>`;
  const e=d=>`<span class="${L.he?'hid':''}" data-a="peek"><b>${d.star?'<span class="star">★</span>':''}${esc(d.w)}</b></span>`,z=d=>`<span class="${L.hz?'hid':''}" data-a="peek">[${esc(d.pos)}] ${esc(d.zh)}</span>`;
- if(L.m=='table')h+=`<div class="card sc"><table><tr><th>編號</th><th>單字</th><th>詞性・中文</th><th>常考搭配</th><th>檢核</th></tr>${ds.map(d=>`<tr><td>${d.no}</td><td>${e(d)}</td><td>${z(d)}</td><td class="mu">${esc(d.note)}</td><td style="white-space:nowrap" class="mk">${mkb(d)}</td></tr>`).join('')}</table></div>`;
- else h+=ds.map(d=>`<div class="card" style="padding:10px"><span class="mu">${d.no}</span> ${e(d)}　${z(d)}<div class="mu">${esc(d.note)}</div><div class="mk" style="margin-top:6px">${mkb(d)}</div></div>`).join('');
+ if(L.m=='table')h+=`<div class="card sc"><table><tr><th>編號</th><th>單字</th><th>詞性・中文</th><th>常考搭配</th><th>答錯</th><th>檢核</th></tr>${ds.map(d=>`<tr><td>${d.no}</td><td>${e(d)}</td><td>${z(d)}</td><td class="mu">${esc(d.note)}</td><td style="white-space:nowrap">${wr(d)}</td><td style="white-space:nowrap" class="mk">${mkb(d)}</td></tr>`).join('')}</table></div>`;
+ else h+=ds.map(d=>`<div class="card" style="padding:10px"><span class="mu">${d.no}</span> ${e(d)}　${z(d)} ${wr(d)}<div class="mu">${esc(d.note)}</div><div class="mk" style="margin-top:6px">${mkb(d)}</div></div>`).join('');
  return h}
 
 function stemOf(d){
@@ -117,19 +129,19 @@ function mkQ(d,ty,pool){
  else if(t=='zh2en'){stem=`${esc(d.zh)} <span class="mu">[${esc(d.pos)}]</span>`;lab='中選英'}
  else{const s=stemOf(d);stem=s?esc(s.s)+` <div class="mu">（選出最適合填入空格的字）</div>`:`_____ <span class="mu">[${esc(d.pos)}] ${esc(d.zh)}</span>`;lab='文意字彙'}
  return{d,t,stem,opts,lab,ans:null}}
-function startQ(words){
+function startQ(words,retry){
  const pool=words.length>=8?words:D,n=QS.n=='all'?words.length:Math.min(+QS.n,words.length);
- Q={qs:shuf(words).slice(0,n).map(d=>mkQ(d,QS.ty,pool)),i:0,sc:0,done:false};msg=''}
+ Q={qs:shuf(words).slice(0,n).map(d=>mkQ(d,QS.ty,pool)),i:0,sc:0,done:false,retry:!!retry,up:[]};msg=''}
 function quiz(){
  let h='';
  if(!Q){const n=F().length;
   return fbar()+`<div class="card"><h2>開始測驗</h2><div class="row"><select data-q="ty"><option value="mix">綜合題型</option><option value="en2zh">英選中</option><option value="zh2en">中選英</option><option value="cloze">文意字彙</option></select>
   <select data-q="n">${['10','20','30','50','all'].map(v=>`<option value="${v}">${v=='all'?'全部':v+' 題'}</option>`).join('')}</select><button class="p" data-a="qstart">開始（範圍 ${n} 字）</button></div><p class="mu">題目取自上方篩選範圍。想只考不熟的字，把「狀態」選成「尚未精熟」或「測驗答錯過」。</p><div style="color:var(--r)">${esc(msg)}</div></div>`.replace(`value="${QS.ty}"`,`value="${QS.ty}" selected`).replace(`value="${QS.n}">`,`value="${QS.n}" selected>`)}
  if(Q.done){const w=Q.qs.filter(q=>!q.ok);
-  return`<div class="card"><h2>測驗結果：${Q.sc} / ${Q.qs.length}（${Math.round(Q.sc/Q.qs.length*100)}%）</h2>${w.length?`<p>答錯的字：</p><table>${w.map(q=>`<tr><td><b>${esc(q.d.w)}</b></td><td>[${esc(q.d.pos)}] ${esc(q.d.zh)}</td></tr>`).join('')}</table>`:'<p>全對，太棒了！</p>'}
+  return`<div class="card"><h2>測驗結果：${Q.sc} / ${Q.qs.length}（${Math.round(Q.sc/Q.qs.length*100)}%）</h2>${Q.up.length?`<p style="color:var(--g)">重測答對，自動升級 ${Q.up.length} 字：<br>${Q.up.map(esc).join('<br>')}</p>`:''}${w.length?`<p>答錯的字：</p><table>${w.map(q=>`<tr><td><b>${esc(q.d.w)}</b></td><td>[${esc(q.d.pos)}] ${esc(q.d.zh)}</td></tr>`).join('')}</table>`:'<p>全對，太棒了！</p>'}
   <div class="row" style="margin-top:10px">${w.length?'<button data-a="qwrong" class="p">只重考錯題</button><button data-a="qmark">把錯字標成「不熟」</button>':''}<button data-a="qagain">再測一次</button><button data-a="qexit">回設定</button></div><span class="mu">${esc(msg)}</span></div>`}
  const q=Q.qs[Q.i];
- return`<div class="card"><div class="mu">第 ${Q.i+1} / ${Q.qs.length} 題｜${q.lab}｜目前答對 ${Q.sc}</div><div class="stem">${q.stem}</div>
+ return`<div class="card"><div class="mu">第 ${Q.i+1} / ${Q.qs.length} 題｜${q.lab}${Q.retry?'｜錯題重測（答對會自動升級標記）':''}｜目前答對 ${Q.sc}</div><div class="stem">${q.stem}</div>
  ${q.opts.map((o,k)=>`<button class="opt${q.ans!==null?(o.ok?' ok':(q.ans==k?' bad':'')):''}" data-a="ans" data-k="${k}"${q.ans!==null?' disabled':''}>${esc(o.t)}</button>`).join('')}
  ${q.ans!==null?`<div class="mu" style="margin:6px 0">${q.opts[q.ans].ok?'答對了':'答錯了'}：${esc(q.d.w)}［${esc(q.d.pos)}］${esc(q.d.zh)}<br>${esc(q.d.note)}</div><button class="p" data-a="qnext">${Q.i+1<Q.qs.length?'下一題':'看結果'}</button>`:''}
  <div style="margin-top:10px"><button data-a="qexit">放棄並離開</button></div></div>`}
@@ -138,7 +150,7 @@ function teacher(){
  let out='';
  if(tcode.trim()){
   const ss=[],agg={};let bad=0;
-  tcode.split(/\s+/).filter(Boolean).forEach(c=>{try{const p=unpack(dec(c));ss.push(p);for(const k in p.st){agg[k]=agg[k]||[0,0];agg[k][0]+=p.st[k][0];agg[k][1]+=p.st[k][1]}}catch(e){bad++}});
+  tcode.split(/\s+/).filter(Boolean).forEach(c=>{try{const p=dec(c);ss.push(p);for(const k in p.st){agg[k]=agg[k]||[0,0];agg[k][0]+=p.st[k][0];agg[k][1]+=p.st[k][1]}}catch(e){bad++}});
   ss.sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh',{numeric:true}));
   out=`<div class="card sc"><h2>學生學習總表（${ss.length} 人${bad?`，${bad} 筆代碼無法讀取`:''}）</h2><table><tr><th>座號_姓名</th><th>精熟</th><th>不熟</th><th>不會</th><th>未標</th><th>背誦輪數（週）</th><th>測驗次數</th><th>平均分</th><th>最近測驗</th></tr>
   ${ss.map(p=>{const c=[0,0,0,0];D.forEach(d=>c[p.marks[d.no]||0]++);const rr=[0,1,2].map(i=>Object.values(p.rounds).filter(r=>r[i]).length),q=p.quiz,av=q.length?Math.round(q.reduce((a,x)=>a+x.s/x.n,0)/q.length*100)+'%':'—';
@@ -175,9 +187,9 @@ document.addEventListener('click',e=>{
  else if(a=='lm')L.m=t.dataset.v;
  else if(a=='reset'){S={fw:'',ft:'',a:'',b:'',star:'',st:''};C.deck=null}
  else if(a=='go'){S={fw:t.dataset.w,ft:'',a:'',b:'',star:'',st:''};C.deck=null;tab='card'}
- else if(a=='exp'){render();const code=enc(pack(p));$('#expbox').innerHTML=`<p class="mu">把下面整段複製傳給老師（或自己存起來）：</p><textarea id="cbox" readonly>${code}</textarea><button data-a="copy">複製</button>`;return}
+ else if(a=='exp'){render();const code=enc(p);$('#expbox').innerHTML=`<p class="mu">把下面整段複製傳給老師（或自己存起來）：</p><textarea id="cbox" readonly>${code}</textarea><button data-a="copy">複製</button>`;return}
  else if(a=='copy'){const b=$('#cbox');b.select();try{navigator.clipboard.writeText(b.value)}catch(x){try{document.execCommand('copy')}catch(y){}}t.textContent='已複製（若失敗請手動全選複製）';return}
- else if(a=='imp'){try{const o=unpack(dec($('#impbox').value));DB.p[o.id]=o;DB.cur=o.id;save();msg='已還原'}catch(x){msg='代碼無法讀取，請確認是完整複製。'}}
+ else if(a=='imp'){try{const o=dec($('#impbox').value);DB.p[o.id]=o;DB.cur=o.id;save();msg='已還原'}catch(x){msg='代碼無法讀取，請確認是完整複製。'}}
  else if(a=='logout'){DB.cur=null;save();tab='home'}
  else if(a=='newp'){const id=$('#sid').value.trim(),nm=$('#snm').value.trim();if(!id||!nm){msg='請輸入座號與姓名';render();return}
   const k=id+'_'+nm;DB.p[k]=DB.p[k]||{id:k,name:nm,marks:{},rounds:{},quiz:[],st:{}};DB.cur=k;save();msg='';tab='home'}
@@ -186,10 +198,10 @@ document.addEventListener('click',e=>{
  else if(a=='back'){tab='home'}
  else if(a=='tgo'){tcode=$('#tbox').value;try{localStorage.setItem('vocab2000_t',tcode)}catch(x){}}
  else if(a=='qstart'){const w=F();if(!w.length){msg='這個範圍沒有字可考，請調整條件。'}else startQ(w)}
- else if(a=='ans'){const q=Q.qs[Q.i];if(q.ans!==null)return;q.ans=+t.dataset.k;q.ok=q.opts[q.ans].ok;const s=p.st[q.d.no]||(p.st[q.d.no]=[0,0]);s[q.ok?0:1]++;if(q.ok)Q.sc++;save()}
+ else if(a=='ans'){const q=Q.qs[Q.i];if(q.ans!==null)return;q.ans=+t.dataset.k;q.ok=q.opts[q.ans].ok;const s=p.st[q.d.no]||(p.st[q.d.no]=[0,0]);s[q.ok?0:1]++;if(q.ok)Q.sc++;if(q.ok&&Q.retry){const m=p.marks[q.d.no]||0;if(m==1||m==2){p.marks[q.d.no]=m+1;Q.up.push(q.d.w+(m==2?'：不熟 → 精熟':'：不會 → 不熟'))}}save()}
  else if(a=='qnext'){if(Q.i+1<Q.qs.length)Q.i++;else{Q.done=true;p.quiz.push({t:Date.now(),d:(S.fw||'全部')+(S.ft?'/主題'+S.ft:'')+'・'+Q.qs[0].lab.replace(/.+/,Q.qs.every(x=>x.t==Q.qs[0].t)?Q.qs[0].lab:'綜合'),s:Q.sc,n:Q.qs.length});p.quiz=p.quiz.slice(-200);save()}}
- else if(a=='qagain'){startQ(Q.qs.map(q=>q.d))}
- else if(a=='qwrong'){startQ(Q.qs.filter(q=>!q.ok).map(q=>q.d))}
+ else if(a=='qagain'){startQ(Q.qs.map(q=>q.d),Q.retry)}
+ else if(a=='qwrong'){startQ(Q.qs.filter(q=>!q.ok).map(q=>q.d),true)}
  else if(a=='qmark'){Q.qs.filter(q=>!q.ok).forEach(q=>{if(p.marks[q.d.no]!=1)p.marks[q.d.no]=2});save();msg='已標記為「不熟」'}
  else if(a=='qexit'){Q=null}
  render()});
