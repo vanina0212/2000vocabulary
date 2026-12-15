@@ -44,7 +44,7 @@ const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1
 let DB={cur:null,p:{}};try{DB=JSON.parse(localStorage.getItem('vocab2000')||'null')||DB}catch(e){}
 const save=()=>{try{localStorage.setItem('vocab2000',JSON.stringify(DB))}catch(e){}};
 const P=()=>DB.p[DB.cur];
-let tab='home',S={fw:'',ft:'',a:'',b:'',star:'',st:''},C={i:0,f:false,m:'en',sh:false,deck:null},L={m:'table',hz:false,he:false},Q=null,QS={ty:'mix',n:'20'},msg='',tcode='';
+let tab='home',S={fw:'',ft:'',a:'',b:'',star:'',st:''},C={i:0,f:false,m:'en',sh:false,deck:null},L={m:'table',hz:false,he:false},Q=null,QS={ty:'mix',n:'20'},msg='',tcode='',TC='',TS='id',TSV='';
 try{tcode=localStorage.getItem('vocab2000_t')||''}catch(e){}
 const MK=['未標','不會','不熟','精熟'];
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -146,23 +146,36 @@ function quiz(){
  ${q.ans!==null?`<div class="mu" style="margin:6px 0">${q.opts[q.ans].ok?'答對了':'答錯了'}：${esc(q.d.w)}［${esc(q.d.pos)}］${esc(q.d.zh)}<br>${esc(q.d.note)}</div><button class="p" data-a="qnext">${Q.i+1<Q.qs.length?'下一題':'看結果'}</button>`:''}
  <div style="margin-top:10px"><button data-a="qexit">放棄並離開</button></div></div>`}
 
+const cls=p=>{const m=p.id.match(/^([^-_]+)-/);return m?m[1]:'未分班'};
+const TSORT=[['id','座號順序'],['g','精熟數：多→少'],['g0','精熟數：少→多'],['av','測驗平均分：低→高'],['last','最近測驗：久→新'],['u','未標字數：多→少']];
 function teacher(){
  let out='';
  if(tcode.trim()){
-  const ss=[],agg={};let bad=0;
-  tcode.split(/\s+/).filter(Boolean).forEach(c=>{try{const p=dec(c);ss.push(p);for(const k in p.st){agg[k]=agg[k]||[0,0];agg[k][0]+=p.st[k][0];agg[k][1]+=p.st[k][1]}}catch(e){bad++}});
-  ss.sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh',{numeric:true}));
-  out=`<div class="card sc"><h2>學生學習總表（${ss.length} 人${bad?`，${bad} 筆代碼無法讀取`:''}）</h2><table><tr><th>座號_姓名</th><th>精熟</th><th>不熟</th><th>不會</th><th>未標</th><th>背誦輪數（週）</th><th>測驗次數</th><th>平均分</th><th>最近測驗</th></tr>
-  ${ss.map(p=>{const c=[0,0,0,0];D.forEach(d=>c[p.marks[d.no]||0]++);const rr=[0,1,2].map(i=>Object.values(p.rounds).filter(r=>r[i]).length),q=p.quiz,av=q.length?Math.round(q.reduce((a,x)=>a+x.s/x.n,0)/q.length*100)+'%':'—';
-  return`<tr><td>${esc(p.id)}</td><td>${c[3]}</td><td>${c[2]}</td><td>${c[1]}</td><td>${c[0]}</td><td>一刷${rr[0]}／二刷${rr[1]}／三刷${rr[2]}</td><td>${q.length}</td><td>${av}</td><td>${q.length?new Date(q[q.length-1].t).toLocaleDateString('zh-TW'):'—'}</td></tr>`}).join('')}</table></div>`;
+  const mp={};let bad=0;
+  tcode.split(/\s+/).filter(Boolean).forEach(c=>{try{const p=dec(c),k=[p.quiz.length?p.quiz[p.quiz.length-1].t:0,Object.values(p.st).reduce((a,v)=>a+v[0]+v[1],0),Object.keys(p.marks).length],o=mp[p.id];
+   if(!o||k[0]>o.k[0]||(k[0]==o.k[0]&&(k[1]>o.k[1]||(k[1]==o.k[1]&&k[2]>=o.k[2]))))mp[p.id]={p,k}}catch(e){bad++}});
+  const all=Object.values(mp).map(x=>{const p=x.p,c=[0,0,0,0];D.forEach(d=>c[p.marks[d.no]||0]++);const rr=[0,1,2].map(i=>Object.values(p.rounds).filter(r=>r[i]).length),q=p.quiz;
+   return{p,cl:cls(p),c,rr,qn:q.length,av:q.length?q.reduce((a,v)=>a+v.s/v.n,0)/q.length*100:-1,last:q.length?q[q.length-1].t:0}});
+  const cl=[...new Set(all.map(r=>r.cl))].sort((a,b)=>a.localeCompare(b,'zh',{numeric:true}));
+  if(TC&&!cl.includes(TC))TC='';
+  const ss=all.filter(r=>!TC||r.cl==TC);
+  ss.sort({id:(a,b)=>a.p.id.localeCompare(b.p.id,'zh',{numeric:true}),g:(a,b)=>b.c[3]-a.c[3],g0:(a,b)=>a.c[3]-b.c[3],av:(a,b)=>a.av-b.av,last:(a,b)=>a.last-b.last,u:(a,b)=>b.c[0]-a.c[0]}[TS]);
+  const old=Date.now()-14*864e5,dt=t=>t?new Date(t).toLocaleDateString('zh-TW'):'—';
+  const agg={};ss.forEach(r=>{for(const k in r.p.st){agg[k]=agg[k]||[0,0];agg[k][0]+=r.p.st[k][0];agg[k][1]+=r.p.st[k][1]}});
   const top=Object.entries(agg).filter(([k,v])=>v[1]>0).sort((a,b)=>b[1][1]/(b[1][0]+b[1][1])-a[1][1]/(a[1][0]+a[1][1])||b[1][1]-a[1][1]).slice(0,25);
-  out+=`<div class="card sc"><h2>全班高錯誤率單字（前 25）</h2><table><tr><th>編號</th><th>單字</th><th>中文</th><th>答錯／作答</th><th>錯誤率</th></tr>${top.map(([k,v])=>{const d=D.find(x=>x.no==k)||{w:k,zh:'',pos:''};return`<tr><td>${k}</td><td><b>${esc(d.w)}</b></td><td>${esc(d.zh)}</td><td>${v[1]}／${v[0]+v[1]}</td><td>${Math.round(v[1]/(v[0]+v[1])*100)}%</td></tr>`}).join('')||'<tr><td class="mu">尚無測驗資料</td></tr>'}</table></div>`}
- return`<div class="card"><h2>老師彙整頁</h2><p class="mu">請學生在首頁按「產生學習代碼」，把代碼傳給老師（LINE、Google 表單皆可）。把全班的代碼貼在下方，每人一行，就能看到整班進度。此頁沒有密碼，資料只在你的瀏覽器中計算，不會上傳。</p>
- <textarea id="tbox" placeholder="每人一行，貼上學習代碼">${esc(tcode)}</textarea><button class="p" data-a="tgo">分析全班</button></div>${out}`}
+  TSV=['班級','座號_姓名','精熟','不熟','不會','未標','一刷週數','二刷週數','三刷週數','測驗次數','平均分','最近測驗'].join('\t')+'\n'+ss.map(r=>[r.cl,r.p.id,r.c[3],r.c[2],r.c[1],r.c[0],...r.rr,r.qn,r.av<0?'':Math.round(r.av),r.last?dt(r.last):''].join('\t')).join('\n');
+  if(!TC&&cl.length>1)out+=`<div class="card sc"><h2>各班概況</h2><table><tr><th>班級</th><th>人數</th><th>平均精熟字數</th><th>平均未標字數</th><th>測驗平均分</th><th>尚未測驗人數</th></tr>${cl.map(k=>{const r=all.filter(x=>x.cl==k),t=r.filter(x=>x.av>=0),a=f=>Math.round(r.reduce((s,x)=>s+f(x),0)/r.length);return`<tr><td><b>${esc(k)}</b></td><td>${r.length}</td><td>${a(x=>x.c[3])}</td><td>${a(x=>x.c[0])}</td><td>${t.length?Math.round(t.reduce((s,x)=>s+x.av,0)/t.length)+'%':'—'}</td><td>${r.length-t.length}</td></tr>`}).join('')}</table></div>`;
+  out+=`<div class="card sc"><h2>學生學習總表（${ss.length} 人${bad?`，${bad} 筆代碼無法讀取`:''}）</h2><div class="row" style="margin-bottom:8px"><select data-th="c"><option value="">全部班級</option>${cl.map(k=>`<option value="${esc(k)}"${TC==k?' selected':''}>${esc(k)} 班</option>`).join('')}</select><select data-th="s">${TSORT.map(([v,t])=>`<option value="${v}"${TS==v?' selected':''}>${t}</option>`).join('')}</select></div>
+  <table><tr><th>班級</th><th>座號_姓名</th><th>精熟</th><th>不熟</th><th>不會</th><th>未標</th><th>背誦輪數（週）</th><th>測驗次數</th><th>平均分</th><th>最近測驗</th></tr>
+  ${ss.map(r=>`<tr><td>${esc(r.cl)}</td><td>${esc(r.p.id)}</td><td>${r.c[3]}</td><td>${r.c[2]}</td><td>${r.c[1]}</td><td>${r.c[0]}</td><td>一刷${r.rr[0]}／二刷${r.rr[1]}／三刷${r.rr[2]}</td><td>${r.qn}</td><td>${r.av<0?'—':Math.round(r.av)+'%'}</td><td${r.last<old?' style="color:var(--r)"':''}>${dt(r.last)}</td></tr>`).join('')}</table><div class="mu" style="margin-top:6px">紅字：超過 14 天沒有測驗，或從未測驗。同一位學生貼了多筆代碼時，只採用最新的一筆。</div></div>
+  <div class="card"><h2>複製成試算表</h2><p class="mu">按「複製」後，到 Google 試算表選一格貼上即可（目前範圍：${TC?esc(TC)+' 班':'全部班級'}）。</p><textarea id="tsv" readonly>${esc(TSV)}</textarea><button data-a="tcopy">複製</button></div>
+  <div class="card sc"><h2>${TC?esc(TC)+' 班':'全部班級'}高錯誤率單字（前 25）</h2><table><tr><th>編號</th><th>單字</th><th>中文</th><th>答錯／作答</th><th>錯誤率</th></tr>${top.map(([k,v])=>{const d=D[IDX[k]]||{w:k,zh:''};return`<tr><td>${k}</td><td><b>${esc(d.w)}</b></td><td>${esc(d.zh)}</td><td>${v[1]}／${v[0]+v[1]}</td><td>${Math.round(v[1]/(v[0]+v[1])*100)}%</td></tr>`}).join('')||'<tr><td class="mu">尚無測驗資料</td></tr>'}</table></div>`}
+ return`<div class="card"><h2>老師彙整頁</h2><p class="mu">把全班學習代碼貼在下方，每人一行（可直接從 Google 試算表複製整欄），按「分析」。貼過的內容會記在這個瀏覽器，下次開啟會自動帶出。此頁沒有密碼，資料只在你的瀏覽器計算，不會上傳。</p>
+ <textarea id="tbox" placeholder="每人一行，貼上學習代碼">${esc(tcode)}</textarea><button class="p" data-a="tgo">分析</button></div>${out}`}
 
 function login(){
  const ps=Object.values(DB.p);
- return`<div class="card"><h1>📘 會考英語 2000 字</h1><h2>建立或選擇學生</h2><div class="row"><input id="sid" placeholder="座號" style="width:90px"><input id="snm" placeholder="姓名"><button class="p" data-a="newp">開始</button></div><div class="mu">${esc(msg)}</div>
+ return`<div class="card"><h1>📘 會考英語 2000 字</h1><h2>建立或選擇學生</h2><div class="row"><input id="scl" placeholder="班級（如 14）" style="width:120px"><input id="sid" placeholder="座號" style="width:80px"><input id="snm" placeholder="姓名"><button class="p" data-a="newp">開始</button></div><div class="mu">${esc(msg)}</div>
  ${ps.length?`<p class="mu">這台裝置上的學生：</p><div class="row">${ps.map(p=>`<button data-a="pick" data-id="${esc(p.id)}">${esc(p.id)}</button>`).join('')}</div>`:''}
  <p class="mu" style="margin-top:12px">也可以直接進入老師彙整頁。</p><button data-a="tonly">老師彙整頁</button></div>`}
 
@@ -191,12 +204,13 @@ document.addEventListener('click',e=>{
  else if(a=='copy'){const b=$('#cbox');b.select();try{navigator.clipboard.writeText(b.value)}catch(x){try{document.execCommand('copy')}catch(y){}}t.textContent='已複製（若失敗請手動全選複製）';return}
  else if(a=='imp'){try{const o=dec($('#impbox').value);DB.p[o.id]=o;DB.cur=o.id;save();msg='已還原'}catch(x){msg='代碼無法讀取，請確認是完整複製。'}}
  else if(a=='logout'){DB.cur=null;save();tab='home'}
- else if(a=='newp'){const id=$('#sid').value.trim(),nm=$('#snm').value.trim();if(!id||!nm){msg='請輸入座號與姓名';render();return}
-  const k=id+'_'+nm;DB.p[k]=DB.p[k]||{id:k,name:nm,marks:{},rounds:{},quiz:[],st:{}};DB.cur=k;save();msg='';tab='home'}
+ else if(a=='newp'){const f=v=>v.replace(/[-_.\s]/g,''),cl=f($('#scl').value),id=f($('#sid').value),nm=$('#snm').value.trim().replace(/[_.]/g,'');if(!cl||!id||!nm){msg='請輸入班級、座號與姓名';render();return}
+  const k=cl+'-'+id+'_'+nm;DB.p[k]=DB.p[k]||{id:k,name:nm,marks:{},rounds:{},quiz:[],st:{}};DB.cur=k;save();msg='';tab='home'}
  else if(a=='pick'){DB.cur=t.dataset.id;save();tab='home'}
  else if(a=='tonly'){tab='teacher'}
  else if(a=='back'){tab='home'}
  else if(a=='tgo'){tcode=$('#tbox').value;try{localStorage.setItem('vocab2000_t',tcode)}catch(x){}}
+ else if(a=='tcopy'){const b=$('#tsv');b.select();try{navigator.clipboard.writeText(b.value)}catch(x){try{document.execCommand('copy')}catch(y){}}t.textContent='已複製';return}
  else if(a=='qstart'){const w=F();if(!w.length){msg='這個範圍沒有字可考，請調整條件。'}else startQ(w)}
  else if(a=='ans'){const q=Q.qs[Q.i];if(q.ans!==null)return;q.ans=+t.dataset.k;q.ok=q.opts[q.ans].ok;const s=p.st[q.d.no]||(p.st[q.d.no]=[0,0]);s[q.ok?0:1]++;if(q.ok)Q.sc++;if(q.ok&&Q.retry){const m=p.marks[q.d.no]||0;if(m==1||m==2){p.marks[q.d.no]=m+1;Q.up.push(q.d.w+(m==2?'：不熟 → 精熟':'：不會 → 不熟'))}}save()}
  else if(a=='qnext'){if(Q.i+1<Q.qs.length)Q.i++;else{Q.done=true;p.quiz.push({t:Date.now(),d:(S.fw||'全部')+(S.ft?'/主題'+S.ft:'')+'・'+Q.qs[0].lab.replace(/.+/,Q.qs.every(x=>x.t==Q.qs[0].t)?Q.qs[0].lab:'綜合'),s:Q.sc,n:Q.qs.length});p.quiz=p.quiz.slice(-200);save()}}
@@ -211,6 +225,7 @@ document.addEventListener('change',e=>{
  else if(t.dataset.c){C[t.dataset.c]=t.type=='checkbox'?t.checked:t.value;if(t.dataset.c=='sh')C.deck=null}
  else if(t.dataset.l)L[t.dataset.l]=t.checked;
  else if(t.dataset.q)QS[t.dataset.q]=t.value;
+ else if(t.dataset.th){const b=$('#tbox');if(b)tcode=b.value;if(t.dataset.th=='c')TC=t.value;else TS=t.value}
  else return;render()});
 document.addEventListener('keydown',e=>{if(tab!='card'||!C.deck||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(e.key==' '){e.preventDefault();C.f=!C.f}else if(e.key=='ArrowRight')C.i=(C.i+1)%C.deck.length,C.f=false;else if(e.key=='ArrowLeft')C.i=(C.i-1+C.deck.length)%C.deck.length,C.f=false;else return;render()});
