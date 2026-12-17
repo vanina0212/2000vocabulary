@@ -137,7 +137,7 @@ function quiz(){
  let h='';
  if(!Q){const n=F().length;
   return fbar()+`<div class="card"><h2>開始測驗</h2><div class="row"><select data-q="ty"><option value="mix">綜合題型</option><option value="en2zh">英選中</option><option value="zh2en">中選英</option><option value="cloze">文意字彙</option></select>
-  <select data-q="n">${['10','20','30','50','all'].map(v=>`<option value="${v}">${v=='all'?'全部':v+' 題'}</option>`).join('')}</select><button class="p" data-a="qstart">開始（範圍 ${n} 字）</button></div><p class="mu">題目取自上方篩選範圍。想只考不熟的字，把「狀態」選成「尚未精熟」或「測驗答錯過」。</p><p class="mu">標記會自動調整：同一個字連續答對 2 次，「不會→不熟」「不熟→精熟」；「精熟」的字答錯會降為「不熟」。也可以隨時手動改標記。</p><div style="color:var(--r)">${esc(msg)}</div></div>`.replace(`value="${QS.ty}"`,`value="${QS.ty}" selected`).replace(`value="${QS.n}">`,`value="${QS.n}" selected>`)}
+  <select data-q="n">${['10','20','30','50','all'].map(v=>`<option value="${v}">${v=='all'?'全部':v+' 題'}</option>`).join('')}</select><button class="p" data-a="qstart">開始（範圍 ${n} 字）</button></div><p class="mu">題目取自上方篩選範圍。想只考不熟的字，把「狀態」選成「尚未精熟」或「測驗答錯過」。</p><p class="mu">標記會自動調整：答對時，「不會」升為「不熟」、「不熟」升為「精熟」；「精熟」的字答錯會降為「不熟」。也可以隨時手動改標記。</p><div style="color:var(--r)">${esc(msg)}</div></div>`.replace(`value="${QS.ty}"`,`value="${QS.ty}" selected`).replace(`value="${QS.n}">`,`value="${QS.n}" selected>`)}
  if(Q.done){const w=Q.qs.filter(q=>!q.ok);
   return`<div class="card"><h2>測驗結果：${Q.sc} / ${Q.qs.length}（${Math.round(Q.sc/Q.qs.length*100)}%）</h2>${Q.up.length?`<p style="color:var(--g)">標記自動調整 ${Q.up.length} 字：<br>${Q.up.map(esc).join('<br>')}</p>`:''}${w.length?`<p>答錯的字：</p><table>${w.map(q=>`<tr><td><b>${esc(q.d.w)}</b></td><td>[${esc(q.d.pos)}] ${esc(q.d.zh)}</td></tr>`).join('')}</table>`:'<p>全對，太棒了！</p>'}
   <div class="row" style="margin-top:10px">${w.length?'<button data-a="qwrong" class="p">只重考錯題</button><button data-a="qmark">把錯字標成「不熟」</button>':''}<button data-a="qagain">再測一次</button><button data-a="qexit">回設定</button></div><span class="mu">${esc(msg)}</span></div>`}
@@ -214,7 +214,7 @@ document.addEventListener('click',e=>{
  else if(a=='tcopy'){const b=$('#tsv');b.select();try{navigator.clipboard.writeText(b.value)}catch(x){try{document.execCommand('copy')}catch(y){}}t.textContent='已複製';return}
  else if(a=='qstart'){const w=F();if(!w.length){msg='這個範圍沒有字可考，請調整條件。'}else startQ(w)}
  else if(a=='ans'){const q=Q.qs[Q.i];if(q.ans!==null)return;q.ans=+t.dataset.k;q.ok=q.opts[q.ans].ok;const s=p.st[q.d.no]||(p.st[q.d.no]=[0,0]);s[q.ok?0:1]++;if(q.ok)Q.sc++;const sk=p.sk||(p.sk={}),m=p.marks[q.d.no]||0;
-  if(q.ok){sk[q.d.no]=(sk[q.d.no]||0)+1;if(sk[q.d.no]>=2&&(m==1||m==2)){p.marks[q.d.no]=m+1;sk[q.d.no]=0;q.chg=(m==2?'不熟 → 精熟':'不會 → 不熟')+'（連續答對 2 次）';Q.up.push(q.d.w+'：'+q.chg)}}
+  if(q.ok){if(m==1||m==2){p.marks[q.d.no]=m+1;q.chg=(m==2?'不熟 → 精熟':'不會 → 不熟')+'（答對）';Q.up.push(q.d.w+'：'+q.chg)}}
   else{sk[q.d.no]=0;if(m==3){p.marks[q.d.no]=2;q.chg='精熟 → 不熟（答錯降級）';Q.up.push(q.d.w+'：'+q.chg)}}
   save()}
  else if(a=='qnext'){if(Q.i+1<Q.qs.length)Q.i++;else{Q.done=true;p.quiz.push({t:Date.now(),d:(S.fw||'全部')+(S.ft?'/主題'+S.ft:'')+'・'+Q.qs[0].lab.replace(/.+/,Q.qs.every(x=>x.t==Q.qs[0].t)?Q.qs[0].lab:'綜合'),s:Q.sc,n:Q.qs.length});p.quiz=p.quiz.slice(-200);save()}}
