@@ -176,6 +176,8 @@ function teacher(){
  return`<div class="card"><h2>老師彙整頁</h2><p class="mu">把全班學習代碼貼在下方，每人一行（可直接從 Google 試算表複製整欄），按「分析」。貼過的內容會記在這個瀏覽器，下次開啟會自動帶出。此頁沒有密碼，資料只在你的瀏覽器計算，不會上傳。</p>
  <textarea id="tbox" placeholder="每人一行，貼上學習代碼">${esc(tcode)}</textarea><button class="p" data-a="tgo">分析</button></div>${out}`}
 
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSePLbUMneRLvubqS4GUXbIYQ1SkTRq4Y1_-o04wFjxvSgOsfw/viewform?usp=pp_url';
+const formURL=p=>{const m=p.id.match(/^([^-_]+)-([^_]+)_(.*)$/);if(!m)return FORM;const sn=/^\d+$/.test(m[2])?String(+m[2]):m[2];return FORM+'&entry.1866534719='+encodeURIComponent(m[1])+'&entry.786645647='+encodeURIComponent(sn)+'&entry.1788139744='+encodeURIComponent(m[3])};
 const fmt=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function startTI(){clearInterval(TI);TI=setInterval(tick,250)}
 function tick(){if(!Q||Q.done){clearInterval(TI);return}const q=Q.qs[Q.i],now=Date.now(),e=Math.floor((now-q.ts)/1000);
@@ -232,7 +234,8 @@ document.addEventListener('click',e=>{
  else if(a=='lm')L.m=t.dataset.v;
  else if(a=='reset'){S={fw:'',ft:'',a:'',b:'',star:'',st:''};C.deck=null}
  else if(a=='go'){S={fw:t.dataset.w,ft:'',a:'',b:'',star:'',st:''};C.deck=null;tab='card'}
- else if(a=='exp'){render();const code=enc(p);$('#expbox').innerHTML=`<p class="mu">把下面整段複製傳給老師（或自己存起來）：</p><textarea id="cbox" readonly>${code}</textarea><button data-a="copy">複製</button>`;return}
+ else if(a=='exp'){render();const code=enc(p);$('#expbox').innerHTML=`<p class="mu">①按下面的綠色按鈕，會自動複製代碼並開啟表單（班級、座號、姓名已帶入）。②在表單的「學習代碼」欄位長按貼上，再送出。</p><a data-a="fcopy" href="${formURL(p)}" target="_blank" rel="noopener" style="display:inline-block;padding:8px 14px;border-radius:8px;background:var(--ac);color:var(--acf);text-decoration:none">複製代碼並開啟表單</a><p class="mu" style="margin-top:10px">如果表單沒有自動開啟，請手動複製下方代碼，再開啟 <a href="https://forms.gle/Zqoh33wBeCp6hr1u5" target="_blank" rel="noopener">https://forms.gle/Zqoh33wBeCp6hr1u5</a>：</p><textarea id="cbox" readonly>${code}</textarea><button data-a="copy">複製</button>`;return}
+ else if(a=='fcopy'){const b=$('#cbox');b.select();try{navigator.clipboard.writeText(b.value)}catch(x){try{document.execCommand('copy')}catch(y){}}return}
  else if(a=='copy'){const b=$('#cbox');b.select();try{navigator.clipboard.writeText(b.value)}catch(x){try{document.execCommand('copy')}catch(y){}}t.textContent='已複製（若失敗請手動全選複製）';return}
  else if(a=='imp'){try{const o=dec($('#impbox').value);DB.p[o.id]=o;DB.cur=o.id;save();msg='已還原'}catch(x){msg='代碼無法讀取，請確認是完整複製。'}}
  else if(a=='logout'){DB.cur=null;save();tab='home'}
