@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>會考英語 2000 字網站・教師操作說明</title>
+<meta name="claude:search" content="國中會考英語 2000 單字背誦網站的教師詳細操作說明。包含系統架構、學習代碼、Google 表單收件設定、老師彙整頁各功能、標記與測驗規則、統計圖、更新到 GitHub、隱私與限制、疑難排解。">
+<style>
+:root{--bg:#f7f6f2;--fg:#1f2328;--card:#fff;--bd:#dcd9cf;--mu:#5f646b;--ac:#2f6f5e;--acf:#fff;--soft:#eaf1ee;--warn:#fff4d6;--warnb:#e2c46a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181b;--fg:#e9e9e6;--card:#212428;--bd:#3a3e44;--mu:#a2a8b0;--ac:#5fb59c;--acf:#10201b;--soft:#222b28;--warn:#33301f;--warnb:#7a6a2a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16181b;--fg:#e9e9e6;--card:#212428;--bd:#3a3e44;--mu:#a2a8b0;--ac:#5fb59c;--acf:#10201b;--soft:#222b28;--warn:#33301f;--warnb:#7a6a2a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:800px;margin:0 auto;padding:18px 16px 48px}
+h1{font-size:26px;line-height:1.3;margin:6px 0 8px}h2{font-size:20px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 4px}
+p{margin:6px 0}ul,ol{margin:6px 0;padding-left:22px}li{margin:3px 0}
+section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px 18px;margin:14px 0}
+.mu{color:var(--mu);font-size:14px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.toc a{border:1px solid var(--bd);background:var(--card);color:var(--fg);text-decoration:none;font-size:14px;padding:3px 11px;border-radius:99px}
+.tip{background:var(--soft);border-left:4px solid var(--ac);padding:8px 12px;border-radius:6px;margin:10px 0}
+.warn{background:var(--warn);border-left:4px solid var(--warnb);padding:8px 12px;border-radius:6px;margin:10px 0}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;min-width:420px}th,td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--soft)}
+code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:14px;word-break:break-all}
+a{color:var(--ac)}
+details{border-top:1px solid var(--bd);padding:8px 0}summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>會考英語 2000 字網站<br>教師操作說明</h1>
+<p class="mu">網站：<a href="./">背單字網站</a>｜學生說明：<a href="guide.html">學生使用說明</a></p>
+<nav class="toc"><a href="#t1">運作原理</a><a href="#t2">開學前準備</a><a href="#t3">收件表單</a><a href="#t4">老師頁</a><a href="#t5">規則與統計</a><a href="#t6">每週流程</a><a href="#t7">更新網站</a><a href="#t8">隱私與限制</a><a href="#t9">疑難排解</a></nav>
+
+<section id="t1"><h2>1. 運作原理（先看這段）</h2>
+<ul><li>網站是<b>單一網頁檔</b>，沒有伺服器、沒有帳號系統。學生的標記、測驗紀錄都存在<b>自己手機的瀏覽器</b>裡。</li>
+<li>老師要看進度，要靠學生定期把「<b>學習代碼</b>」交給你。代碼是學生全部進度壓縮成的一段文字，身分（班級、座號、姓名）也包含在內。</li>
+<li>你把全班代碼貼進網站的「老師」頁，就能在你的瀏覽器裡計算全班狀況。<b>資料不會上傳到任何地方。</b></li></ul>
+<div class="warn">這不是即時後台。老師看到的是學生<b>最近一次交出代碼時</b>的進度。</div>
+<table><tr><th>內容</th><th>是否包含在代碼裡</th></tr>
+<tr><td>每個字的不會／不熟／精熟標記</td><td>是</td></tr>
+<tr><td>每個字答對、答錯次數</td><td>是</td></tr>
+<tr><td>各週一刷、二刷、三刷勾選</td><td>是</td></tr>
+<tr><td>測驗：日期、分數、題數、總用時、週次</td><td>是（最近 40 次）</td></tr>
+<tr><td>每一題各自的作答秒數</td><td>否，只有學生自己看得到</td></tr></table>
+<p class="mu">代碼長度：剛開始約 800 字元，隨著測驗過的字變多會增加，用久後可能達數千字。</p></section>
+
+<section id="t2"><h2>2. 開學前準備</h2>
+<ol><li><b>決定班級命名</b>：學生建立身分時要填班級，請統一要求「只填數字」，例如 14、17、18、19。若有人填「14班」，老師頁會把他分成另一個班。</li>
+<li><b>發網站連結</b>：把網站網址放進班群組，或做成 QR Code。學生說明另有半頁版可印在講義上。</li>
+<li><b>請學生固定用同一支手機、同一個瀏覽器</b>，不要用無痕模式。</li>
+<li><b>建立收件表單</b>（見下一節），並告訴學生每週交代碼的時間。</li>
+<li>自己先用「測試帳號」（例如班級 99）跑一輪完整流程：背誦、測驗、產生代碼、填表單、貼進老師頁。</li></ol></section>
+
+<section id="t3"><h2>3. 設定 Google 表單</h2>
+<table><tr><th>欄位</th><th>類型與設定</th></tr>
+<tr><td>班級</td><td>單選：14、17、18、19（選項文字只寫數字），必填</td></tr>
+<tr><td>座號</td><td>簡答，必填，回答驗證：數字，介於 1 到 50</td></tr>
+<tr><td>姓名</td><td>簡答，必填</td></tr>
+<tr><td>學習代碼</td><td>段落，必填，回答驗證：規則運算式 → 相符項目</td></tr></table>
+<p>規則運算式填：<code>\s*[23](\.[^.\s]*){5}\s*</code>　錯誤文字：「代碼不完整，請回網站重新按『產生學習代碼』，再按『複製』後貼上」。</p>
+<p class="mu">若儲存時規則被拒絕，可改用較寬鬆的 <code>\s*[23]\..+</code>。</p>
+<h3>其他設定</h3>
+<ul><li>不要收集電子郵件、不要限制回覆次數（學生每週都要再交）。</li>
+<li>回覆連結到 Google 試算表，時間戳記會自動記錄。</li>
+<li>網站首頁的「複製代碼並開啟表單」按鈕會帶入班級、座號、姓名的預填值，代碼本身則由學生貼上。表單網址與欄位代號是寫死在網站裡的，<b>重建表單時請聯絡我重新設定</b>。</li></ul></section>
+
+<section id="t4"><h2>4. 老師頁怎麼用</h2>
+<h3>貼上代碼</h3>
+<ol><li>到試算表，選取「學習代碼」整欄（可包含標題列）並複製。</li>
+<li>打開網站，點上方「👩‍🏫 老師」，貼進文字框，按「分析」。</li>
+<li>貼過的內容會記在你的瀏覽器，下次打開自動帶出。每次新資料來了，把整欄重新貼上再按「分析」即可。</li></ol>
+<div class="tip">表單標題列會被當成一筆讀不出來的代碼，顯示「1 筆代碼無法讀取」，可以忽略。同一位學生重複交的，只採用最新一筆。</div>
+<h3>各區塊</h3>
+<table><tr><th>區塊</th><th>內容與用法</th></tr>
+<tr><td>各班概況</td><td>選「全部班級」時出現：各班人數、平均精熟字數、平均未標字數、測驗平均分、尚未測驗人數。</td></tr>
+<tr><td>學生學習總表</td><td>可用下拉選單切換班級，並依座號、精熟數、測驗平均分、最近測驗日期、未標字數排序。欄位：精熟／不熟／不會／未標、背誦輪數（各刷過幾週）、測驗次數、平均分、平均每題用時、最近測驗日期。<b>紅字日期</b>表示超過 14 天沒測驗或從未測驗。</td></tr>
+<tr><td>個別學生</td><td>選一位學生，看他的「各週答對率」與「測驗答對率趨勢」折線圖，以及每次測驗的日期、答對率、作答時間、每題平均秒數。</td></tr>
+<tr><td>複製成試算表</td><td>按「複製」後貼到 Google 試算表，自己存成每週紀錄。</td></tr>
+<tr><td>高錯誤率單字</td><td>依你選的班級統計前 25 個錯誤率最高的字，可直接拿來出下週小考。</td></tr></table></section>
+
+<section id="t5"><h2>5. 規則與統計說明（解讀數據時要知道）</h2>
+<h3>標記自動調整</h3>
+<ul><li>測驗答對：不會 → 不熟，不熟 → 精熟。</li>
+<li>精熟的字答錯或逾時：降為不熟。</li>
+<li>從未標記的字，測驗不會改標記，只會累計答對、答錯次數。</li>
+<li>學生可隨時手動改標記，所以「精熟」是自我判斷加測驗結果，不是考試認證。</li></ul>
+<h3>測驗與計時</h3>
+<ul><li>題型：英選中、中選英、文意字彙、綜合。選項優先用同詞性的字。</li>
+<li>文意字彙題取自講義「常考搭配」欄中含有該字的片語並挖空；沒有片語的字，改用詞性加中文提示，因此這類題目較接近中選英。</li>
+<li>倒數計時為學生自選（每題 10、15、20、30 秒），逾時算答錯。</li></ul>
+<h3>統計圖</h3>
+<ul><li><b>各週答對率</b>：依每個字累計的答對、答錯次數，按週次加總。</li>
+<li><b>測驗答對率趨勢</b>：只有「範圍完全落在單一週」的測驗，才能在「只看某一週」中出現；跨週或混合範圍的測驗只出現在「全部測驗」。</li></ul>
+<h3>資料量提醒</h3>
+<p>學生手機保留最近 200 次測驗，但代碼只帶最近 40 次，因此老師端看到的較早期測驗會逐漸被擠掉。每字累計的答對答錯次數則不受影響。</p></section>
+
+<section id="t6"><h2>6. 建議的每週流程</h2>
+<ol><li>週日晚上前，學生完成本週複習並交代碼。</li>
+<li>週一早上：複製試算表代碼欄，貼進老師頁，按「分析」。</li>
+<li>先看總表依「最近測驗：久→新」排序，找出紅字的學生。</li>
+<li>看「高錯誤率單字」，挑 10 到 20 個字做課堂小考或重點講解。</li>
+<li>需要存檔時，按「複製成試算表」貼到自己的成績試算表。</li></ol></section>
+
+<section id="t7"><h2>7. 更新網站（GitHub）</h2>
+<ol><li>取得新版網頁檔，改名成跟舊檔相同（例如 <code>index.html</code>）。</li>
+<li>在 repository 按 <b>Add file → Upload files</b>，拖進去覆蓋，Commit。</li>
+<li>等 1 到 2 分鐘部署，用強制重新整理確認新版。</li></ol>
+<div class="warn"><b>網址不要變。</b>學生進度綁定網址，換網址等於換新的儲存空間；若必須換，請學生先產生代碼，再到新網址「匯入還原」。</div>
+<p>代碼格式有版本：舊版代碼仍可被老師頁讀取，只是沒有作答時間與週次資料。</p></section>
+
+<section id="t8"><h2>8. 隱私與限制</h2>
+<ul><li>老師頁沒有密碼，任何人打開網站都看得到「老師」頁，但頁面上只有你貼進去的內容，並沒有真正的後台資料庫。</li>
+<li>代碼含有學生姓名、班級、座號與學習紀錄。表單回覆與試算表放在你的 Google 帳號，請注意分享權限，不要公開。</li>
+<li>學生共用手機時，請用「切換學生」各自建立身分。</li>
+<li>同班同座號且同姓名會被視為同一人。</li>
+<li>單字資料內嵌在網頁中（2128 筆，其中詞性重複收錄；★基本字 1285 筆）。要修改講義內容，需重新產生網頁。</li></ul></section>
+
+<section id="t9"><h2>9. 疑難排解</h2>
+<details><summary>老師頁顯示「N 筆代碼無法讀取」</summary><p>若 N 等於標題列數，可忽略。否則通常是學生複製不完整；請該學生重新產生代碼再交一次。</p></details>
+<details><summary>學生說進度不見了</summary><p>多半是換了手機、換了瀏覽器、用無痕模式，或清除了瀏覽資料。請他在首頁「還原」欄貼上最近一次交的代碼。你可以從試算表找出他最新的一筆提供給他。</p></details>
+<details><summary>同一班被拆成「14」和「14班」</summary><p>學生班級欄填寫不一致。請他們改用數字重新建立身分，並用舊代碼還原進度。</p></details>
+<details><summary>表單預填沒有帶入班級</summary><p>檢查表單「班級」選項文字是否剛好是 14、17、18、19，沒有多餘文字。</p></details>
+<details><summary>學生說「按鈕沒有開表單」</summary><p>請他手動複製代碼，再用代碼下方的短網址開啟表單。</p></details>
+<details><summary>全班進度很慢更新</summary><p>這是設計限制：資料只在學生交代碼時才更新。可固定每週一次，或在段考前加交一次。</p></details></section>
+</main>
+</body>
+</html>
